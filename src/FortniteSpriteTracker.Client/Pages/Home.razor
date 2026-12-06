@@ -100,7 +100,7 @@
                             MasteredPercent="@MasteredPercent" />
 
         <div class="variantLegend">
-            @foreach (var item in catalog?.VariantStyles ?? [])
+            @foreach (var item in SeasonLegendStyles)
             {
                 <button class="@(variant == item.Name ? "active" : "")" @onclick="() => ToggleVariant(item)">
                     <i style="background:@item.Color"></i>
@@ -170,7 +170,7 @@
         else if (viewMode == "Checklist")
         {
             <ChecklistView Sprites="@VisibleSprites"
-                           Styles="@ActiveStyles"
+                           Styles="@SeasonStyles"
                            Owned="@owned"
                            Mastered="@mastered"
                            Filter="@filter"
@@ -189,6 +189,32 @@
                             IsReadOnly="@SelectedSeasonIsUpcoming"
                             OwnedToggled="ToggleOwned"
                             MasteredToggled="ToggleMastered" />
+        }
+        @if (!catalogLoading && !catalogEmpty && catalogError is null && ReturningSprites.Any())
+        {
+            <div class="collectionHead returningCollectionHead">
+                <div>
+                    <div class="sectionKicker">ALSO IN THIS SEASON</div>
+                    <h2>RETURNING SPRITES</h2>
+                    <p class="collectionIntro">These variants appeared in an earlier season and do not count toward this season’s collection. Filters above apply here too.</p>
+                </div>
+            </div>
+            <CollectionProgress OwnedCount="@ReturningOwnedCount" MasteredCount="@ReturningMasteredCount"
+                                TotalEntries="@ReturningReleasedCount"
+                                OwnedPercent="@(ReturningReleasedCount > 0 ? (int)Math.Round(ReturningOwnedCount * 100d / ReturningReleasedCount) : 0)"
+                                MasteredPercent="@(ReturningReleasedCount > 0 ? (int)Math.Round(ReturningMasteredCount * 100d / ReturningReleasedCount) : 0)" />
+            @if (viewMode == "Checklist")
+            {
+                <ChecklistView Sprites="@VisibleReturningSprites" Styles="@ReturningStyles" Owned="@owned" Mastered="@mastered"
+                               Filter="@filter" ShowUnreleased="@showUnreleased" IsReadOnly="@SelectedSeasonIsUpcoming"
+                               OwnedToggled="ToggleOwned" MasteredToggled="ToggleMastered" />
+            }
+            else
+            {
+                <FieldGuideView Sprites="@VisibleReturningSprites" Owned="@owned" Mastered="@mastered"
+                                Filter="@filter" ShowUnreleased="@showUnreleased" IsReadOnly="@SelectedSeasonIsUpcoming"
+                                OwnedToggled="ToggleOwned" MasteredToggled="ToggleMastered" />
+            }
         }
     </section>
 

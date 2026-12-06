@@ -63,6 +63,12 @@ public static class CatalogEndpoints
                 .Where(item => item.SeasonId == season.Id)
                 .ToDictionaryAsync(item => item.SpriteVariantId, item => item.ReleasedAt, cancellationToken);
             var availableVariantIds = releaseDatesByVariantId.Keys.ToHashSet();
+            var returningVariantIds = (await database.SeasonSpriteVariants
+                .AsNoTracking()
+                .Where(item => item.Season.StartAt < season.StartAt && availableVariantIds.Contains(item.SpriteVariantId))
+                .Select(item => item.SpriteVariantId)
+                .Distinct()
+                .ToArrayAsync(cancellationToken)).ToHashSet();
             var hasCheatCodes = await database.CheatCodes
                 .AnyAsync(item => item.SeasonId == season.Id, cancellationToken);
 
@@ -93,6 +99,7 @@ public static class CatalogEndpoints
                             Id = variant.Id,
                             ImagePath = variant.ImagePath,
                             ReleasedAt = releaseDatesByVariantId.GetValueOrDefault(variant.Id),
+                            IsReturning = returningVariantIds.Contains(variant.Id),
                             Style = style
                         };
                     })
