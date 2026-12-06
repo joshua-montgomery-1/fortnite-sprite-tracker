@@ -125,19 +125,42 @@ public partial class Home : IAsyncDisposable
     }
     private int ReleasedEntryCount => catalog?.Families
         .SelectMany(item => item.Variants)
-        .Count(IsReleased) ?? 0;
+        .Count(item => !item.IsReturning && IsReleased(item)) ?? 0;
     private int OwnedReleasedCount => catalog?.Families
         .SelectMany(item => item.Variants)
-        .Count(item => IsReleased(item) && owned.Contains(item.Id)) ?? 0;
+        .Count(item => !item.IsReturning && IsReleased(item) && owned.Contains(item.Id)) ?? 0;
     private int MasteredReleasedCount => catalog?.Families
         .SelectMany(item => item.Variants)
-        .Count(item => IsReleased(item) && mastered.Contains(item.Id)) ?? 0;
+        .Count(item => !item.IsReturning && IsReleased(item) && mastered.Contains(item.Id)) ?? 0;
     private int OwnedPercent => Percent(OwnedReleasedCount);
     private int MasteredPercent => Percent(MasteredReleasedCount);
-    private IEnumerable<VariantStyleDto> ActiveStyles => variant == "All"
-        ? catalog?.VariantStyles ?? []
-        : catalog?.VariantStyles.Where(item => item.Name == variant) ?? [];
-    private IEnumerable<SpriteFamilyDto> VisibleSprites => catalog?.Families.Where(SpriteIsVisible) ?? [];
+    private IEnumerable<VariantStyleDto> SeasonLegendStyles => StylesFor(SeasonSprites);
+    private IEnumerable<VariantStyleDto> SeasonStyles => SeasonLegendStyles.Where(StyleIsSelected);
+    private IEnumerable<VariantStyleDto> ReturningStyles => StylesFor(ReturningSprites).Where(StyleIsSelected);
+
+    private bool StyleIsSelected(VariantStyleDto item) => variant == "All" || item.Name == variant;
+
+    private IEnumerable<VariantStyleDto> StylesFor(IEnumerable<SpriteFamilyDto> sprites)
+    {
+        var styleIds = sprites.SelectMany(item => item.Variants).Select(item => item.Style.Id).ToHashSet();
+        return (catalog?.VariantStyles ?? []).Where(item => styleIds.Contains(item.Id));
+    }
+    private IEnumerable<SpriteFamilyDto> SeasonSprites => SplitSprites(false);
+    private IEnumerable<SpriteFamilyDto> ReturningSprites => SplitSprites(true);
+    private IEnumerable<SpriteFamilyDto> VisibleSprites => SeasonSprites.Where(SpriteIsVisible);
+    private IEnumerable<SpriteFamilyDto> VisibleReturningSprites => ReturningSprites.Where(SpriteIsVisible);
+    private int ReturningReleasedCount => ReturningSprites.SelectMany(item => item.Variants).Count(IsReleased);
+    private int ReturningOwnedCount => ReturningSprites.SelectMany(item => item.Variants).Count(item => IsReleased(item) && owned.Contains(item.Id));
+    private int ReturningMasteredCount => ReturningSprites.SelectMany(item => item.Variants).Count(item => IsReleased(item) && mastered.Contains(item.Id));
+
+    private IEnumerable<SpriteFamilyDto> SplitSprites(bool returning) => (catalog?.Families ?? [])
+        .Select(item => new SpriteFamilyDto
+        {
+            Id = item.Id, Name = item.Name, Slug = item.Slug, Rarity = item.Rarity,
+            RarityColor = item.RarityColor, Ability = item.Ability, PrimaryColor = item.PrimaryColor,
+            SecondaryColor = item.SecondaryColor, DisplayOrder = item.DisplayOrder, ImageUrl = item.ImageUrl,
+            Variants = item.Variants.Where(variant => variant.IsReturning == returning).ToArray()
+        }).Where(item => item.Variants.Count > 0);
 
     protected override async Task OnInitializedAsync()
     {

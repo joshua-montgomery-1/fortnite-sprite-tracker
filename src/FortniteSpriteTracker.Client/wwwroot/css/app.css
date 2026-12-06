@@ -449,6 +449,9 @@ select {
 .collectionHead > div {
   max-width: 760px;
 }
+.returningCollectionHead {
+  margin-top: 64px;
+}
 .collectionIntro {
   color: var(--text-subtle);
   font-size: 12px;
