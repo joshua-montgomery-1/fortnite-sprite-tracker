@@ -133,7 +133,7 @@
             <div class="filterRight">
                 <label class="showUnreleased">
                     <input type="checkbox" @bind="showUnreleased" @bind:after="UpdateFilterUrlAfterBinding" />
-                    Show unreleased
+                    Show upcoming
                 </label>
                 <label class="search">
                     <span>⌕</span>
@@ -196,13 +196,15 @@
                 <div>
                     <div class="sectionKicker">ALSO IN THIS SEASON</div>
                     <h2>RETURNING SPRITES</h2>
-                    <p class="collectionIntro">These variants appeared in an earlier season and do not count toward this season’s collection. Filters above apply here too.</p>
+                    <p class="collectionIntro">Variants from earlier seasons are tracked here separately from this season’s collection.</p>
                 </div>
             </div>
-            <CollectionProgress OwnedCount="@ReturningOwnedCount" MasteredCount="@ReturningMasteredCount"
-                                TotalEntries="@ReturningReleasedCount"
-                                OwnedPercent="@(ReturningReleasedCount > 0 ? (int)Math.Round(ReturningOwnedCount * 100d / ReturningReleasedCount) : 0)"
-                                MasteredPercent="@(ReturningReleasedCount > 0 ? (int)Math.Round(ReturningMasteredCount * 100d / ReturningReleasedCount) : 0)" />
+            <div class="returningCollectionProgress">
+                <CollectionProgress OwnedCount="@ReturningOwnedCount" MasteredCount="@ReturningMasteredCount"
+                                    TotalEntries="@ReturningReleasedCount"
+                                    OwnedPercent="@(ReturningReleasedCount > 0 ? (int)Math.Round(ReturningOwnedCount * 100d / ReturningReleasedCount) : 0)"
+                                    MasteredPercent="@(ReturningReleasedCount > 0 ? (int)Math.Round(ReturningMasteredCount * 100d / ReturningReleasedCount) : 0)" />
+            </div>
             @if (viewMode == "Checklist")
             {
                 <ChecklistView Sprites="@VisibleReturningSprites" Styles="@ReturningStyles" Owned="@owned" Mastered="@mastered"
