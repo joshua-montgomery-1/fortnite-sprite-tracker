@@ -16,7 +16,7 @@
         <tbody>
             @foreach (var sprite in Sprites)
             {
-                <tr>
+                <tr class="@(sprite.Variants.Any(item => !IsReleased(item)) ? "hasUpcoming" : "")">
                     <th class="spriteColumn" title="@sprite.Ability">
                         <img src="@sprite.ImageUrl" alt="" />
                         <span>
@@ -47,6 +47,10 @@
                                 <a class="variantImageLink" href="@SpriteCatalogRoutes.VariantPath(sprite, spriteVariant)" aria-label="@($"{style.Name} {sprite.Name} details")">
                                     <img src="@spriteVariant.ImagePath" alt="@style.Name @sprite.Name" loading="eager" />
                                 </a>
+                                @if (!isReleased && spriteVariant.ReleasedAt is { } desktopReleaseAt)
+                                {
+                                    <small class="releaseStatus">Upcoming · @desktopReleaseAt.ToString("MMM d")</small>
+                                }
                                 <div>
                                     <button disabled="@(IsReadOnly || !isReleased)" title="@ActionTitle(spriteVariant)" @onclick="() => OwnedToggled.InvokeAsync(spriteVariant.Id)">@(isOwned ? "✓" : "○")<small>OWN</small></button>
                                     <button disabled="@(IsReadOnly || !isReleased)" title="@ActionTitle(spriteVariant)" @onclick="() => MasteredToggled.InvokeAsync(spriteVariant.Id)">@(isMastered ? "★" : "☆")<small>MASTER</small></button>
@@ -106,7 +110,7 @@
                                 <small>@style.Bonus</small>
                                 @if (!isReleased && spriteVariant.ReleasedAt is { } releaseAt)
                                 {
-                                    <small class="releaseStatus">Unreleased · @releaseAt.ToString("MMM d")</small>
+                                    <small class="releaseStatus">Upcoming: @releaseAt.ToString("MMM d")</small>
                                 }
                             </span>
                         </div>

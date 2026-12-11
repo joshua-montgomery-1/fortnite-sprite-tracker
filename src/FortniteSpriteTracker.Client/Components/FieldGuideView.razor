@@ -40,6 +40,10 @@
                             </span>
                             <span class="variantName"><i style="background:@spriteVariant.Style.Color"></i>@spriteVariant.Style.Name</span>
                             <small>@spriteVariant.Style.Bonus</small>
+                            @if (!isReleased && spriteVariant.ReleasedAt is { } releaseAt)
+                            {
+                                <small class="releaseStatus">Upcoming · @releaseAt.ToString("MMM d")</small>
+                            }
                             <div class="variantActions">
                                 <a class="detailButton" href="@SpriteCatalogRoutes.VariantPath(sprite, spriteVariant)">Details</a>
                                 <button class="ownButton" disabled="@(IsReadOnly || !isReleased)" title="@ActionTitle(spriteVariant)" @onclick="() => OwnedToggled.InvokeAsync(spriteVariant.Id)">@(isOwned ? "✓ Owned" : "+ Own")</button>

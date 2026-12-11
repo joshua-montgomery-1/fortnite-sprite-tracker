@@ -21,6 +21,14 @@
   height: 56px;
   margin: 0 auto 5px;
 }
+.collectionMatrix .releaseStatus {
+  display: block;
+  color: var(--accent);
+  font: 700 8px var(--font-mono);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
 .collectionMatrix td > .variantImageLink img {
   width: 100%;
   height: 100%;
@@ -286,6 +294,10 @@
 .collectionMatrix td {
   box-sizing: border-box;
   height: 98px;
+}
+.collectionMatrix tbody tr.hasUpcoming .spriteColumn,
+.collectionMatrix tbody tr.hasUpcoming td {
+  height: 118px;
 }
 .collectionMatrix td {
   padding: 4px 4px 34px;

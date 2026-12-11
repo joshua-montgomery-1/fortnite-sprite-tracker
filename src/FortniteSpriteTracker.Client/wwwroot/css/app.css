@@ -452,6 +452,9 @@ select {
 .returningCollectionHead {
   margin-top: 64px;
 }
+.returningCollectionProgress {
+  margin-bottom: 28px;
+}
 .collectionIntro {
   color: var(--text-subtle);
   font-size: 12px;
