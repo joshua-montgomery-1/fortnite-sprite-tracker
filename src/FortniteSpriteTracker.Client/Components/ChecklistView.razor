@@ -1,3 +1,4 @@
+@{ var now = DateTimeOffset.UtcNow; }
 <div class="matrixWrap desktopChecklist">
     <table class="collectionMatrix">
         <thead>
@@ -16,7 +17,7 @@
         <tbody>
             @foreach (var sprite in Sprites)
             {
-                <tr class="@(sprite.Variants.Any(item => !IsReleased(item)) ? "hasUpcoming" : "")">
+                <tr>
                     <th class="spriteColumn" title="@sprite.Ability">
                         <img src="@sprite.ImageUrl" alt="" />
                         <span>
@@ -35,7 +36,7 @@
                         {
                             var isOwned = Owned.Contains(spriteVariant.Id);
                             var isMastered = Mastered.Contains(spriteVariant.Id);
-                            var isReleased = IsReleased(spriteVariant);
+                            var isReleased = spriteVariant.IsReleased(now);
 
                             @if (!ShowUnreleased && !isReleased)
                             {
@@ -47,10 +48,7 @@
                                 <a class="variantImageLink" href="@SpriteCatalogRoutes.VariantPath(sprite, spriteVariant)" aria-label="@($"{style.Name} {sprite.Name} details")">
                                     <img src="@spriteVariant.ImagePath" alt="@style.Name @sprite.Name" loading="eager" />
                                 </a>
-                                @if (!isReleased && spriteVariant.ReleasedAt is { } desktopReleaseAt)
-                                {
-                                    <small class="releaseStatus">Upcoming · @desktopReleaseAt.ToString("MMM d")</small>
-                                }
+                                <VariantSchedule Variant="@spriteVariant" Now="@now" />
                                 <div>
                                     <button disabled="@(IsReadOnly || !isReleased)" title="@ActionTitle(spriteVariant)" @onclick="() => OwnedToggled.InvokeAsync(spriteVariant.Id)">@(isOwned ? "✓" : "○")<small>OWN</small></button>
                                     <button disabled="@(IsReadOnly || !isReleased)" title="@ActionTitle(spriteVariant)" @onclick="() => MasteredToggled.InvokeAsync(spriteVariant.Id)">@(isMastered ? "★" : "☆")<small>MASTER</small></button>
@@ -88,7 +86,7 @@
 
                     var isOwned = Owned.Contains(spriteVariant.Id);
                     var isMastered = Mastered.Contains(spriteVariant.Id);
-                    var isReleased = IsReleased(spriteVariant);
+                    var isReleased = spriteVariant.IsReleased(now);
 
                     if (IsFilteredOut(isOwned, isMastered))
                     {
@@ -108,10 +106,7 @@
                             <span>
                                 <strong>@style.Name</strong>
                                 <small>@style.Bonus</small>
-                                @if (!isReleased && spriteVariant.ReleasedAt is { } releaseAt)
-                                {
-                                    <small class="releaseStatus">Upcoming: @releaseAt.ToString("MMM d")</small>
-                                }
+                                <VariantSchedule Variant="@spriteVariant" Now="@now" />
                             </span>
                         </div>
                         <div class="mobileActionGroup">
@@ -151,8 +146,6 @@
         _ => false
     };
     private string? ReadOnlyTitle => IsReadOnly ? "Collection tracking opens when this season starts." : null;
-    private static bool IsReleased(SpriteVariantDto variant) =>
-        variant.ReleasedAt is null || variant.ReleasedAt <= DateTimeOffset.UtcNow;
     private string? ActionTitle(SpriteVariantDto variant) =>
-        !IsReleased(variant) ? "Collection tracking opens when this variant is released." : ReadOnlyTitle;
+        !variant.IsReleased(DateTimeOffset.UtcNow) ? "Collection tracking opens when this variant is released." : ReadOnlyTitle;
 }

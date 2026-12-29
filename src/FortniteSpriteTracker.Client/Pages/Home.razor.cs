@@ -45,6 +45,9 @@ public partial class Home : IAsyncDisposable
     private readonly Dictionary<int, LocalProgress> pendingAccountUpdates = [];
     private readonly SemaphoreSlim saveLock = new(1, 1);
     private CancellationTokenSource? saveDelay;
+    private Timer? rotationTimer;
+    private DateTimeOffset rotationTime;
+    private SpriteVariantDto[] returningVariants = [];
 
     [Inject] private BrowserStorage Storage { get; set; } = null!;
     [Inject] private AccountClient Account { get; set; } = null!;
@@ -60,6 +63,7 @@ public partial class Home : IAsyncDisposable
     [SupplyParameterFromQuery(Name = "variant")] private string? VariantQuery { get; set; }
     [SupplyParameterFromQuery(Name = "q")] private string? SearchQuery { get; set; }
     [SupplyParameterFromQuery(Name = "unreleased")] private string? UnreleasedQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "vaulted")] private string? VaultedQuery { get; set; }
 
     [PersistentState]
     public HomeCatalogState? InitialCatalogState { get; set; }
@@ -83,6 +87,7 @@ public partial class Home : IAsyncDisposable
     private string query = "";
     private string viewMode = "Checklist";
     private bool showUnreleased;
+    private bool showVaulted;
     private bool showAnonymousWarning;
     private bool showImportPrompt;
     private bool importingAnonymousProgress;
@@ -132,11 +137,10 @@ public partial class Home : IAsyncDisposable
     private int MasteredReleasedCount => catalog?.Families
         .SelectMany(item => item.Variants)
         .Count(item => !item.IsReturning && IsReleased(item) && mastered.Contains(item.Id)) ?? 0;
-    private int OwnedPercent => Percent(OwnedReleasedCount);
-    private int MasteredPercent => Percent(MasteredReleasedCount);
+    private int OwnedPercent => Percent(OwnedReleasedCount, ReleasedEntryCount);
+    private int MasteredPercent => Percent(MasteredReleasedCount, ReleasedEntryCount);
     private IEnumerable<VariantStyleDto> SeasonLegendStyles => StylesFor(SeasonSprites);
     private IEnumerable<VariantStyleDto> SeasonStyles => SeasonLegendStyles.Where(StyleIsSelected);
-    private IEnumerable<VariantStyleDto> ReturningStyles => StylesFor(ReturningSprites).Where(StyleIsSelected);
 
     private bool StyleIsSelected(VariantStyleDto item) => variant == "All" || item.Name == variant;
 
@@ -146,12 +150,7 @@ public partial class Home : IAsyncDisposable
         return (catalog?.VariantStyles ?? []).Where(item => styleIds.Contains(item.Id));
     }
     private IEnumerable<SpriteFamilyDto> SeasonSprites => SplitSprites(false);
-    private IEnumerable<SpriteFamilyDto> ReturningSprites => SplitSprites(true);
     private IEnumerable<SpriteFamilyDto> VisibleSprites => SeasonSprites.Where(SpriteIsVisible);
-    private IEnumerable<SpriteFamilyDto> VisibleReturningSprites => ReturningSprites.Where(SpriteIsVisible);
-    private int ReturningReleasedCount => ReturningSprites.SelectMany(item => item.Variants).Count(IsReleased);
-    private int ReturningOwnedCount => ReturningSprites.SelectMany(item => item.Variants).Count(item => IsReleased(item) && owned.Contains(item.Id));
-    private int ReturningMasteredCount => ReturningSprites.SelectMany(item => item.Variants).Count(item => IsReleased(item) && mastered.Contains(item.Id));
 
     private IEnumerable<SpriteFamilyDto> SplitSprites(bool returning) => (catalog?.Families ?? [])
         .Select(item => new SpriteFamilyDto
@@ -159,7 +158,8 @@ public partial class Home : IAsyncDisposable
             Id = item.Id, Name = item.Name, Slug = item.Slug, Rarity = item.Rarity,
             RarityColor = item.RarityColor, Ability = item.Ability, PrimaryColor = item.PrimaryColor,
             SecondaryColor = item.SecondaryColor, DisplayOrder = item.DisplayOrder, ImageUrl = item.ImageUrl,
-            Variants = item.Variants.Where(variant => variant.IsReturning == returning).ToArray()
+            Variants = item.Variants.Where(variant => variant.IsReturning == returning &&
+                (!returning || variant.IsVisible(rotationTime, showUnreleased, showVaulted))).ToArray()
         }).Where(item => item.Variants.Count > 0);
 
     protected override async Task OnInitializedAsync()
@@ -189,6 +189,7 @@ public partial class Home : IAsyncDisposable
         rarity = ValidateOption(RarityQuery, Rarities);
         query = SearchQuery ?? "";
         showUnreleased = bool.TryParse(UnreleasedQuery, out var unreleased) && unreleased;
+        showVaulted = bool.TryParse(VaultedQuery, out var vaulted) && vaulted;
 
         if (!seasonsLoaded)
         {
@@ -215,6 +216,9 @@ public partial class Home : IAsyncDisposable
         seasonResolved = true;
         selectedSeason = season;
         catalog = null;
+        returningVariants = [];
+        rotationTimer?.Dispose();
+        rotationTimer = null;
         catalogError = null;
         catalogEmpty = false;
         catalogLoading = true;
@@ -242,6 +246,9 @@ public partial class Home : IAsyncDisposable
             }
 
             catalogEmpty = catalog is null;
+            returningVariants = catalog?.Families.SelectMany(item => item.Variants)
+                .Where(item => item.IsReturning).ToArray() ?? [];
+            RefreshRotation();
             if (catalogEmpty)
             {
                 SetCatalogEmptyMessage();
@@ -305,6 +312,36 @@ public partial class Home : IAsyncDisposable
         progressReady = true;
         await RefreshProgressAsync(accountLoaded);
         StateHasChanged();
+    }
+
+    private void RefreshRotation()
+    {
+        rotationTime = DateTimeOffset.UtcNow;
+        if (!RendererInfo.IsInteractive)
+        {
+            return;
+        }
+
+        var next = returningVariants.SelectMany(item => new[] { item.ReleasedAt, item.LeavesAt })
+            .Where(date => date > rotationTime).Min();
+        if (next is null)
+        {
+            return;
+        }
+
+        // Browser timers have a maximum delay. Recheck distant rotations in smaller steps.
+        var delay = TimeSpan.FromMilliseconds(Math.Clamp((next.Value - rotationTime).TotalMilliseconds, 1, int.MaxValue));
+        var version = seasonVersion;
+        rotationTimer ??= new Timer(_ => InvokeAsync(() =>
+        {
+            if (version != seasonVersion)
+            {
+                return;
+            }
+            RefreshRotation();
+            StateHasChanged();
+        }));
+        rotationTimer.Change(delay, Timeout.InfiniteTimeSpan);
     }
 
     private async Task RefreshProgressAsync(bool accountLoaded = true)
@@ -372,7 +409,8 @@ public partial class Home : IAsyncDisposable
             ["rarity"] = rarityValue == "All" ? null : rarityValue,
             ["variant"] = variantValue == "All" ? null : variantValue,
             ["q"] = string.IsNullOrEmpty(search) ? null : search,
-            ["unreleased"] = unreleased ? "true" : null
+            ["unreleased"] = unreleased ? "true" : null,
+            ["vaulted"] = showVaulted && seasonId == selectedSeason?.Id ? "true" : null
         });
         if (uri != currentUri)
         {
@@ -392,12 +430,11 @@ public partial class Home : IAsyncDisposable
         }
     }
 
-    private int Percent(int count) => ReleasedEntryCount > 0
-        ? (int)Math.Round(count * 100d / ReleasedEntryCount)
+    private static int Percent(int count, int total) => total > 0
+        ? (int)Math.Round(count * 100d / total)
         : 0;
 
-    private static bool IsReleased(SpriteVariantDto variant) =>
-        variant.ReleasedAt is null || variant.ReleasedAt <= DateTimeOffset.UtcNow;
+    private static bool IsReleased(SpriteVariantDto variant) => variant.IsReleased(DateTimeOffset.UtcNow);
 
     private bool SpriteIsVisible(SpriteFamilyDto sprite)
     {
@@ -742,6 +779,12 @@ public partial class Home : IAsyncDisposable
 
     private void ShowMissing() => SetStatus("Missing");
 
+    private void ShowUpcoming()
+    {
+        showUnreleased = true;
+        UpdateFilterUrl();
+    }
+
     private void ToggleVariant(VariantStyleDto item)
     {
         variant = variant == item.Name ? "All" : item.Name;
@@ -768,6 +811,7 @@ public partial class Home : IAsyncDisposable
     public ValueTask DisposeAsync()
     {
         seasonVersion++;
+        rotationTimer?.Dispose();
         saveDelay?.Cancel();
         saveDelay?.Dispose();
         saveLock.Dispose();

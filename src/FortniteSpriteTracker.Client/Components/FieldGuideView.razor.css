@@ -221,11 +221,8 @@
   margin-top: 2px;
   white-space: nowrap;
 }
-.variantCarousel small.releaseStatus {
-  color: var(--accent);
-  font: 700 7px var(--font-mono);
-  letter-spacing: 0;
-  text-transform: none;
+.variantTile ::deep time {
+  margin-bottom: 6px;
 }
 .variantCarousel b {
   grid-column: 2;

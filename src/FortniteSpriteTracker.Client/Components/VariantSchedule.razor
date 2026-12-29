@@ -1,0 +1,21 @@
+@if (!Variant.IsReleased(Now) && Variant.ReleasedAt is { } release)
+{
+    <time class="upcoming" datetime="@release.ToString("O")" title="@FullDate(release)">
+        @(Variant.IsReturning ? "Returns" : "Upcoming") @release.ToLocalTime().ToString("MMM d")
+    </time>
+}
+@if (Variant.IsReturning && Variant.LeavesAt is { } departure)
+{
+    var vaulted = Variant.IsVaulted(Now);
+    <time class="@(vaulted ? "vaulted" : "leaving")" datetime="@departure.ToString("O")" title="@FullDate(departure)">
+        @(vaulted ? "Vaulted" : "Leaves") @departure.ToLocalTime().ToString("MMM d")
+    </time>
+}
+
+@code {
+    [Parameter, EditorRequired] public SpriteVariantDto Variant { get; set; } = null!;
+    [Parameter, EditorRequired] public DateTimeOffset Now { get; set; }
+
+    private static string FullDate(DateTimeOffset date) =>
+        date.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt 'UTC'zzz");
+}

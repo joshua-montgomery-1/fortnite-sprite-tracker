@@ -1,3 +1,32 @@
+.emptyRotation {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  font-size: 14px;
+  text-align: center;
+}
+.nextDeparture {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  width: fit-content;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-warning);
+  color: var(--ink);
+  font-size: 13px;
+}
+.vaultedToggle {
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 13px;
+  min-height: 36px;
+}
 .viewActions {
   display: flex;
   align-items: center;

@@ -1,0 +1,21 @@
+time {
+  display: block;
+  font: 700 10px/1.4 var(--font-mono);
+  color: var(--ink);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.leaving {
+  background: var(--surface-warning);
+  border-radius: 4px;
+  padding: 1px 4px;
+  width: fit-content;
+}
+.vaulted {
+  color: var(--text-muted);
+}
+@media (max-width: 430px) {
+  time {
+    font-size: 9px;
+  }
+}

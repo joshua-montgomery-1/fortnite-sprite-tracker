@@ -17,7 +17,7 @@ namespace FortniteSpriteTracker.DataAccess.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -201,6 +201,9 @@ namespace FortniteSpriteTracker.DataAccess.Data.Migrations
                     b.Property<int>("SpriteVariantId")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("LeavesAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("ReleasedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -208,7 +211,10 @@ namespace FortniteSpriteTracker.DataAccess.Data.Migrations
 
                     b.HasIndex("SpriteVariantId");
 
-                    b.ToTable("SeasonSpriteVariants");
+                    b.ToTable("SeasonSpriteVariants", t =>
+                        {
+                            t.HasCheckConstraint("CK_SeasonSpriteVariants_Availability", "\"LeavesAt\" > \"ReleasedAt\"");
+                        });
                 });
 
             modelBuilder.Entity("FortniteSpriteTracker.DataAccess.Entities.SpriteFamily", b =>

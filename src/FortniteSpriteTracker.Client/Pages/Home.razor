@@ -190,30 +190,65 @@
                             OwnedToggled="ToggleOwned"
                             MasteredToggled="ToggleMastered" />
         }
-        @if (!catalogLoading && !catalogEmpty && catalogError is null && ReturningSprites.Any())
+        @if (!catalogLoading && !catalogEmpty && catalogError is null && returningVariants.Length > 0)
         {
+            var vaultedCount = returningVariants.Count(item => item.IsVaulted(rotationTime));
+            var returningSprites = SplitSprites(true).ToArray();
+            var visibleReturns = returningSprites.Where(SpriteIsVisible).ToArray();
+            var released = returningSprites.SelectMany(item => item.Variants).Where(item => item.IsReleased(rotationTime)).ToArray();
+            var nextDeparture = released.Where(item => item.LeavesAt > rotationTime)
+                .GroupBy(item => item.LeavesAt!.Value).OrderBy(group => group.Key).FirstOrDefault();
+            var ownedCount = released.Count(item => owned.Contains(item.Id));
+            var masteredCount = released.Count(item => mastered.Contains(item.Id));
+
             <div class="collectionHead returningCollectionHead">
                 <div>
                     <div class="sectionKicker">ALSO IN THIS SEASON</div>
                     <h2>RETURNING SPRITES</h2>
-                    <p class="collectionIntro">Variants from earlier seasons are tracked here separately from this season’s collection.</p>
+                    <p class="collectionIntro">These variants rotate in from earlier seasons. Your progress stays saved when they return to the vault.</p>
+                    @if (nextDeparture is not null)
+                    {
+                        <p class="nextDeparture">
+                            <strong>@nextDeparture.Count() @(nextDeparture.Count() == 1 ? "variant leaves" : "variants leave")</strong>
+                            <time datetime="@nextDeparture.Key.ToString("O")">@nextDeparture.Key.ToLocalTime().ToString("MMM d 'at' h:mm tt 'UTC'zzz")</time>
+                        </p>
+                    }
                 </div>
+                @if (vaultedCount > 0)
+                {
+                    <label class="showUnreleased vaultedToggle">
+                        <input type="checkbox" @bind="showVaulted" @bind:after="UpdateFilterUrlAfterBinding" />
+                        Show vaulted (@vaultedCount)
+                    </label>
+                }
             </div>
-            <div class="returningCollectionProgress">
-                <CollectionProgress OwnedCount="@ReturningOwnedCount" MasteredCount="@ReturningMasteredCount"
-                                    TotalEntries="@ReturningReleasedCount"
-                                    OwnedPercent="@(ReturningReleasedCount > 0 ? (int)Math.Round(ReturningOwnedCount * 100d / ReturningReleasedCount) : 0)"
-                                    MasteredPercent="@(ReturningReleasedCount > 0 ? (int)Math.Round(ReturningMasteredCount * 100d / ReturningReleasedCount) : 0)" />
-            </div>
-            @if (viewMode == "Checklist")
+            @if (released.Length > 0)
             {
-                <ChecklistView Sprites="@VisibleReturningSprites" Styles="@ReturningStyles" Owned="@owned" Mastered="@mastered"
+                <div class="returningCollectionProgress">
+                    <CollectionProgress OwnedCount="@ownedCount" MasteredCount="@masteredCount" TotalEntries="@released.Length"
+                                        OwnedPercent="@Percent(ownedCount, released.Length)"
+                                        MasteredPercent="@Percent(masteredCount, released.Length)" />
+                </div>
+            }
+            @if (visibleReturns.Length == 0)
+            {
+                <div class="emptyRotation">
+                    @(returningSprites.Length > 0 ? "No returning Sprites match these filters." : "No returning Sprites are in rotation right now.")
+                    @if (!showUnreleased && returningVariants.Any(item => !item.IsReleased(rotationTime)))
+                    {
+                        <button class="textButton" @onclick="ShowUpcoming">Show upcoming returns</button>
+                    }
+                </div>
+            }
+            else if (viewMode == "Checklist")
+            {
+                <ChecklistView Sprites="@visibleReturns" Styles="@StylesFor(returningSprites).Where(StyleIsSelected)" Owned="@owned" Mastered="@mastered"
                                Filter="@filter" ShowUnreleased="@showUnreleased" IsReadOnly="@SelectedSeasonIsUpcoming"
                                OwnedToggled="ToggleOwned" MasteredToggled="ToggleMastered" />
             }
             else
             {
-                <FieldGuideView Sprites="@VisibleReturningSprites" Owned="@owned" Mastered="@mastered"
+                <FieldGuideView Sprites="@visibleReturns" Owned="@owned" Mastered="@mastered"
                                 Filter="@filter" ShowUnreleased="@showUnreleased" IsReadOnly="@SelectedSeasonIsUpcoming"
                                 OwnedToggled="ToggleOwned" MasteredToggled="ToggleMastered" />
             }

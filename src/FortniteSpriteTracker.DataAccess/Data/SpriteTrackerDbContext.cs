@@ -77,6 +77,9 @@ public sealed class SpriteTrackerDbContext(DbContextOptions<SpriteTrackerDbConte
         var seasonVariants = modelBuilder.Entity<SeasonSpriteVariant>();
         seasonVariants.HasKey(item => new { item.SeasonId, item.SpriteVariantId });
         seasonVariants.Property(item => item.ReleasedAt);
+        seasonVariants.Property(item => item.LeavesAt);
+        seasonVariants.ToTable(table => table.HasCheckConstraint(
+            "CK_SeasonSpriteVariants_Availability", "\"LeavesAt\" > \"ReleasedAt\""));
 
         var progress = modelBuilder.Entity<SpriteProgress>();
         progress.HasKey(item => new { item.UserId, item.SpriteVariantId });
