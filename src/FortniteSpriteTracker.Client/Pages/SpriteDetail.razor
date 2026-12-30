@@ -88,16 +88,17 @@ else if (notFound)
                         </div>
                         @if (Detail.Variant.ReleasedAt is { } releasedAt)
                         {
+                            var released = Detail.Variant.IsReleased(DateTimeOffset.UtcNow);
                             <div>
-                                <dt>@(Detail.Variant.IsReturning ? "Return" : "Release")</dt>
-                                <dd>@(releasedAt <= DateTimeOffset.UtcNow ? releasedAt.ToLocalTime().ToString("MMMM d, yyyy") : $"Upcoming · {releasedAt.ToLocalTime():MMMM d, yyyy}")</dd>
+                                <dt>@(Detail.Variant.IsReturning ? (released ? "Returned" : "Returns") : (released ? "Released" : "Releases"))</dt>
+                                <dd><ScheduleTime Value="@releasedAt" /></dd>
                             </div>
                         }
                         @if (Detail.Variant.IsReturning && Detail.Variant.LeavesAt is { } leavesAt)
                         {
                             <div>
                                 <dt>@(Detail.Variant.IsVaulted(DateTimeOffset.UtcNow) ? "Vaulted" : "Leaves")</dt>
-                                <dd><time datetime="@leavesAt.ToString("O")">@leavesAt.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt 'UTC'zzz")</time></dd>
+                                <dd><ScheduleTime Value="@leavesAt" /></dd>
                             </div>
                         }
                     </dl>

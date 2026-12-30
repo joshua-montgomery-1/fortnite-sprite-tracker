@@ -1,13 +1,13 @@
 @if (!Variant.IsReleased(Now) && Variant.ReleasedAt is { } release)
 {
-    <time class="upcoming" datetime="@release.ToString("O")" title="@FullDate(release)">
+    <time class="upcoming" datetime="@release.ToLocalTime().ToString("yyyy-MM-dd")" title="@FullDate(release)">
         @(Variant.IsReturning ? "Returns" : "Upcoming") @release.ToLocalTime().ToString("MMM d")
     </time>
 }
 @if (Variant.IsReturning && Variant.LeavesAt is { } departure)
 {
     var vaulted = Variant.IsVaulted(Now);
-    <time class="@(vaulted ? "vaulted" : "leaving")" datetime="@departure.ToString("O")" title="@FullDate(departure)">
+    <time class="@(vaulted ? "vaulted" : "leaving")" datetime="@departure.ToLocalTime().ToString("yyyy-MM-dd")" title="@FullDate(departure)">
         @(vaulted ? "Vaulted" : "Leaves") @departure.ToLocalTime().ToString("MMM d")
     </time>
 }
@@ -17,5 +17,5 @@
     [Parameter, EditorRequired] public DateTimeOffset Now { get; set; }
 
     private static string FullDate(DateTimeOffset date) =>
-        date.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt 'UTC'zzz");
+        date.ToLocalTime().ToString("MMMM d, yyyy");
 }

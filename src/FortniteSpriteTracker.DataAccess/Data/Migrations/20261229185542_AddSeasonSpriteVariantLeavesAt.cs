@@ -11,6 +11,13 @@ namespace FortniteSpriteTracker.DataAccess.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // The earlier release-date migration has no discovery metadata. Repair fresh
+            // databases without touching existing release dates, including on rollback.
+            migrationBuilder.Sql("""
+                ALTER TABLE "SeasonSpriteVariants"
+                ADD COLUMN IF NOT EXISTS "ReleasedAt" timestamp with time zone;
+                """);
+
             migrationBuilder.AddColumn<DateTimeOffset>(
                 name: "LeavesAt",
                 table: "SeasonSpriteVariants",

@@ -210,7 +210,7 @@
                     {
                         <p class="nextDeparture">
                             <strong>@nextDeparture.Count() @(nextDeparture.Count() == 1 ? "variant leaves" : "variants leave")</strong>
-                            <time datetime="@nextDeparture.Key.ToString("O")">@nextDeparture.Key.ToLocalTime().ToString("MMM d 'at' h:mm tt 'UTC'zzz")</time>
+                            <ScheduleTime Value="@nextDeparture.Key" />
                         </p>
                     }
                 </div>

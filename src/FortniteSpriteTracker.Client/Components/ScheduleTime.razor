@@ -1,0 +1,5 @@
+<time datetime="@Value.ToLocalTime().ToString("yyyy-MM-dd")">@Value.ToLocalTime().ToString("MMMM d, yyyy")</time>
+
+@code {
+    [Parameter, EditorRequired] public DateTimeOffset Value { get; set; }
+}
