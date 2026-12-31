@@ -1,7 +1,8 @@
+@{ var now = DateTimeOffset.UtcNow; }
 <div class="grid">
     @foreach (var sprite in Sprites)
     {
-        var variants = sprite.Variants.Where(item => ShowUnreleased || IsReleased(item)).ToArray();
+        var variants = sprite.Variants.Where(item => ShowUnreleased || item.IsReleased(now)).ToArray();
         var keys = variants.Select(item => item.Id).ToArray();
 
         <article class="card @(keys.All(Mastered.Contains) ? "done" : "") @(Filter == "Missing" && keys.All(Owned.Contains) ? "collectedCard" : "")">
@@ -27,7 +28,7 @@
                     {
                         var isOwned = Owned.Contains(spriteVariant.Id);
                         var isMastered = Mastered.Contains(spriteVariant.Id);
-                        var isReleased = IsReleased(spriteVariant);
+                        var isReleased = spriteVariant.IsReleased(now);
 
                         if (Filter == "Unmastered" && isMastered)
                         {
@@ -40,10 +41,7 @@
                             </span>
                             <span class="variantName"><i style="background:@spriteVariant.Style.Color"></i>@spriteVariant.Style.Name</span>
                             <small>@spriteVariant.Style.Bonus</small>
-                            @if (!isReleased && spriteVariant.ReleasedAt is { } releaseAt)
-                            {
-                                <small class="releaseStatus">Upcoming · @releaseAt.ToString("MMM d")</small>
-                            }
+                            <VariantSchedule Variant="@spriteVariant" Now="@now" />
                             <div class="variantActions">
                                 <a class="detailButton" href="@SpriteCatalogRoutes.VariantPath(sprite, spriteVariant)">Details</a>
                                 <button class="ownButton" disabled="@(IsReadOnly || !isReleased)" title="@ActionTitle(spriteVariant)" @onclick="() => OwnedToggled.InvokeAsync(spriteVariant.Id)">@(isOwned ? "✓ Owned" : "+ Own")</button>
@@ -67,8 +65,6 @@
     [Parameter] public EventCallback<int> OwnedToggled { get; set; }
     [Parameter] public EventCallback<int> MasteredToggled { get; set; }
     private string? ReadOnlyTitle => IsReadOnly ? "Collection tracking opens when this season starts." : null;
-    private static bool IsReleased(SpriteVariantDto variant) =>
-        variant.ReleasedAt is null || variant.ReleasedAt <= DateTimeOffset.UtcNow;
     private string? ActionTitle(SpriteVariantDto variant) =>
-        !IsReleased(variant) ? "Collection tracking opens when this variant is released." : ReadOnlyTitle;
+        !variant.IsReleased(DateTimeOffset.UtcNow) ? "Collection tracking opens when this variant is released." : ReadOnlyTitle;
 }

@@ -58,11 +58,11 @@ public static class CatalogEndpoints
                         .ThenInclude(variant => variant.VariantStyle)
                 .OrderBy(item => item.DisplayOrder)
                 .ToArrayAsync(cancellationToken);
-            var releaseDatesByVariantId = await database.SeasonSpriteVariants
+            var scheduleByVariantId = await database.SeasonSpriteVariants
                 .AsNoTracking()
                 .Where(item => item.SeasonId == season.Id)
-                .ToDictionaryAsync(item => item.SpriteVariantId, item => item.ReleasedAt, cancellationToken);
-            var availableVariantIds = releaseDatesByVariantId.Keys.ToHashSet();
+                .ToDictionaryAsync(item => item.SpriteVariantId, cancellationToken);
+            var availableVariantIds = scheduleByVariantId.Keys.ToHashSet();
             var returningVariantIds = (await database.SeasonSpriteVariants
                 .AsNoTracking()
                 .Where(item => item.Season.StartAt < season.StartAt && availableVariantIds.Contains(item.SpriteVariantId))
@@ -94,11 +94,13 @@ public static class CatalogEndpoints
                             stylesById.Add(style.Id, style);
                         }
 
+                        var schedule = scheduleByVariantId[variant.Id];
                         return new SpriteVariantDto
                         {
                             Id = variant.Id,
                             ImagePath = variant.ImagePath,
-                            ReleasedAt = releaseDatesByVariantId.GetValueOrDefault(variant.Id),
+                            ReleasedAt = schedule.ReleasedAt,
+                            LeavesAt = schedule.LeavesAt,
                             IsReturning = returningVariantIds.Contains(variant.Id),
                             Style = style
                         };

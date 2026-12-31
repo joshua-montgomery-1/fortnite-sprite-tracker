@@ -32,6 +32,16 @@ When adding a season:
 
 The seeder validates positive, unique IDs and the committed catalog shape before writing data. Do not silently repurpose an existing ID, because user progress references these IDs.
 
+### Schedule returning Sprites
+
+Set the schedule on each affected `SeasonSpriteVariants` row for the selected season. A variant is returning if it appeared in an earlier season.
+
+- `ReleasedAt` is the first instant the variant is available. Leave it null for a season launch.
+- `LeavesAt` is the first instant the returning variant is back in the vault. Leave it null if no departure is confirmed. When both dates are known, the departure must be later than the release.
+- Use timestamps with an explicit UTC offset. For a rotation, set the outgoing variants' `LeavesAt` and the incoming variants' `ReleasedAt` to the same instant. Check the exact styles against the in-game SpriteDeck calendar.
+
+Keep the season memberships intact. The tracker hides vaulted returns by default, and **Show vaulted** includes them in both the list and returning progress totals. Players can still correct their saved progress. Each season and variant pair supports one availability window.
+
 ## Add or update Lobby Hack codes
 
 Lobby Hack definitions live in `src/FortniteSpriteTracker.DataAccess/Data/Seeding/CheatCodeSeedData.cs`.

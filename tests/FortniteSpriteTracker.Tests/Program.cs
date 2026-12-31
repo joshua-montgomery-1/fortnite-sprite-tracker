@@ -19,6 +19,31 @@ AssertNull(SpriteCatalogRoutes.FindVariant(catalog, "missing", "normal"), "unkno
 
 Console.WriteLine("Sprite catalog route tests passed.");
 
+var cutoff = new DateTimeOffset(2027, 1, 6, 14, 0, 0, TimeSpan.FromHours(-5));
+var leaving = new SpriteVariantDto
+{
+    Id = 201, Style = catalog.VariantStyles[0], ImagePath = "leaving.webp",
+    IsReturning = true, LeavesAt = cutoff
+};
+var arriving = new SpriteVariantDto
+{
+    Id = 202, Style = catalog.VariantStyles[1], ImagePath = "arriving.webp",
+    IsReturning = true, ReleasedAt = cutoff, LeavesAt = cutoff.AddDays(7)
+};
+var before = cutoff.AddTicks(-1);
+var at = cutoff.ToUniversalTime();
+AssertEqual(true, leaving.IsVisible(before, false, false), "undated release stays visible until departure");
+AssertEqual(false, leaving.IsVisible(at, false, false), "departure is exclusive at the exact UTC instant");
+AssertEqual(false, leaving.IsVisible(at, true, false), "upcoming filter does not show vaulted variants");
+AssertEqual(true, leaving.IsVisible(at, false, true), "vaulted filter restores past returns");
+AssertEqual(true, leaving.IsReleased(at), "vaulting preserves collection eligibility");
+AssertEqual(false, arriving.IsVisible(before, false, true), "vaulted filter does not show upcoming returns");
+AssertEqual(true, arriving.IsVisible(before, true, false), "upcoming filter shows future returns");
+AssertEqual(true, arriving.IsVisible(at, false, false), "replacement enters at the same instant");
+AssertEqual(true, arriving.IsVaulted(cutoff.AddDays(7)), "second rotation has its own cutoff");
+AssertEqual(true, catalog.Families[0].Variants[0].IsVisible(at, false, false), "existing undated variant stays visible");
+Console.WriteLine("Sprite rotation tests passed.");
+
 static SpriteCatalogDto BuildCatalog()
 {
     var normal = new VariantStyleDto

@@ -71,7 +71,7 @@ public sealed class CatalogTools(SpriteTrackerDbContext database)
                     season.Season.StartAt <= now && (season.ReleasedAt == null || season.ReleasedAt <= now)),
                 item.Seasons.Where(season => seasonId == null || season.SeasonId == seasonId)
                     .OrderByDescending(season => season.Season.Chapter).ThenByDescending(season => season.Season.Number)
-                    .Select(season => new SpriteSeason(season.SeasonId, season.Season.Name, season.ReleasedAt)).ToArray()))
+                    .Select(season => new SpriteSeason(season.SeasonId, season.Season.Name, season.ReleasedAt, season.LeavesAt)).ToArray()))
             .ToArrayAsync(cancellationToken);
         return new(items, total, offset, limit, (long)offset + items.Length < total);
     }
@@ -86,5 +86,5 @@ public sealed class CatalogTools(SpriteTrackerDbContext database)
     public sealed record SpritePage(IReadOnlyList<SpriteEntry> Items, int TotalCount, int Offset, int Limit, bool HasMore);
     public sealed record SpriteEntry(int SpriteVariantId, string FamilyName, string FamilySlug, string StyleName,
         string StyleSlug, string ImagePath, bool IsReleased, IReadOnlyList<SpriteSeason> Seasons);
-    public sealed record SpriteSeason(int SeasonId, string Name, DateTimeOffset? ReleasedAt);
+    public sealed record SpriteSeason(int SeasonId, string Name, DateTimeOffset? ReleasedAt, DateTimeOffset? LeavesAt);
 }

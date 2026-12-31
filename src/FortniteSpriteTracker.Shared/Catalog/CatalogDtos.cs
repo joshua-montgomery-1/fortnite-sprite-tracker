@@ -51,6 +51,13 @@ public sealed class SpriteVariantDto
     public required int Id { get; init; }
     public required string ImagePath { get; init; }
     public DateTimeOffset? ReleasedAt { get; init; }
+    public DateTimeOffset? LeavesAt { get; init; }
     public bool IsReturning { get; init; }
     public required VariantStyleDto Style { get; init; }
+
+    public bool IsReleased(DateTimeOffset now) => ReleasedAt is null || ReleasedAt <= now;
+    public bool IsVaulted(DateTimeOffset now) => IsReturning && LeavesAt <= now;
+
+    public bool IsVisible(DateTimeOffset now, bool showUpcoming, bool showVaulted) =>
+        (showUpcoming || IsReleased(now)) && (showVaulted || !IsVaulted(now));
 }

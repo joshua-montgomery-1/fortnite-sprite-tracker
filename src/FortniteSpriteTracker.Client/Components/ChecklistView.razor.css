@@ -21,13 +21,8 @@
   height: 56px;
   margin: 0 auto 5px;
 }
-.collectionMatrix .releaseStatus {
-  display: block;
-  color: var(--accent);
-  font: 700 8px var(--font-mono);
-  letter-spacing: 0;
-  text-transform: none;
-  white-space: nowrap;
+.collectionMatrix td ::deep time {
+  margin-inline: auto;
 }
 .collectionMatrix td > .variantImageLink img {
   width: 100%;
@@ -190,12 +185,6 @@
     white-space: nowrap;
   }
 
-  .mobileVariantMeta small.releaseStatus {
-    color: var(--accent);
-    text-transform: none;
-    letter-spacing: 0;
-  }
-
   .mobileActionGroup {
     display: flex;
     gap: 8px;
@@ -295,9 +284,13 @@
   box-sizing: border-box;
   height: 98px;
 }
-.collectionMatrix tbody tr.hasUpcoming .spriteColumn,
-.collectionMatrix tbody tr.hasUpcoming td {
+.collectionMatrix tbody tr:has(time) .spriteColumn,
+.collectionMatrix tbody tr:has(time) td {
   height: 118px;
+}
+.collectionMatrix tbody tr:has(time + time) .spriteColumn,
+.collectionMatrix tbody tr:has(time + time) td {
+  height: 136px;
 }
 .collectionMatrix td {
   padding: 4px 4px 34px;
